@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phone Contacts Manager — C++ Presentation</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Cairo:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0e1a;
+  --bg2: #111827;
+  --bg3: #1a2235;
+  --surface: #1e2d42;
+  --border: rgba(99,179,237,0.15);
+  --border2: rgba(99,179,237,0.3);
+  --accent: #38bdf8;
+  --accent2: #0ea5e9;
+  --green: #34d399;
+  --green2: #10b981;
+  --amber: #fbbf24;
+  --red: #f87171;
+  --purple: #a78bfa;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'Cairo', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--surface); border-radius: 3px; }
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 4rem 2rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, rgba(56,189,248,0.08) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 40% at 80% 80%, rgba(167,139,250,0.06) 0%, transparent 60%);
+}
+
+.grid-bg {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(99,179,237,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(99,179,237,0.04) 1px, transparent 1px);
+  background-size: 50px 50px;
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%);
+}
+
+.hero-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid var(--border2);
+  padding: 6px 18px;
+  border-radius: 999px;
+  margin-bottom: 2rem;
+  position: relative;
+  animation: fadeDown 0.6s ease both;
+}
+
+.hero h1 {
+  font-size: clamp(2.5rem, 6vw, 5rem);
+  font-weight: 900;
+  line-height: 1.1;
+  position: relative;
+  animation: fadeDown 0.6s 0.1s ease both;
+}
+
+.hero h1 span { color: var(--accent); }
+
+.hero-sub {
+  font-size: 1.1rem;
+  color: var(--text2);
+  margin-top: 1rem;
+  max-width: 500px;
+  line-height: 1.7;
+  position: relative;
+  animation: fadeDown 0.6s 0.2s ease both;
+}
+
+.hero-stats {
+  display: flex;
+  gap: 2rem;
+  margin-top: 3rem;
+  position: relative;
+  animation: fadeDown 0.6s 0.3s ease both;
+}
+
+.stat {
+  text-align: center;
+}
+.stat-val {
+  font-size: 2.5rem;
+  font-weight: 900;
+  color: var(--accent);
+  font-family: var(--mono);
+}
+.stat-label {
+  font-size: 12px;
+  color: var(--text3);
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.scroll-hint {
+  position: absolute;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: var(--text3);
+  font-size: 12px;
+  animation: bounce 2s infinite;
+}
+.scroll-hint::after {
+  content: '';
+  width: 1px;
+  height: 40px;
+  background: linear-gradient(var(--accent), transparent);
+}
+
+/* ── NAV ── */
+.sidenav {
+  position: fixed;
+  top: 50%;
+  left: 2rem;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 100;
+}
+
+.sidenav-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text3);
+  cursor: pointer;
+  transition: all 0.3s;
+  position: relative;
+}
+
+.sidenav-dot:hover, .sidenav-dot.active {
+  background: var(--accent);
+  transform: scale(1.5);
+}
+
+.sidenav-dot .tip {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 12px;
+  font-family: var(--sans);
+  padding: 4px 10px;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.sidenav-dot:hover .tip { opacity: 1; }
+
+/* ── SECTIONS ── */
+.section {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  padding: 6rem 2rem;
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+.section-inner { width: 100%; }
+
+.section-tag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-tag::before {
+  content: '';
+  width: 24px;
+  height: 1px;
+  background: var(--accent);
+}
+
+.section-title {
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  font-weight: 900;
+  line-height: 1.2;
+  margin-bottom: 0.5rem;
+}
+.section-title span { color: var(--accent); }
+
+.section-desc {
+  color: var(--text2);
+  font-size: 1rem;
+  line-height: 1.7;
+  margin-bottom: 2.5rem;
+  max-width: 600px;
+}
+
+/* ── CARDS ── */
+.card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.5rem;
+  transition: border-color 0.3s;
+}
+.card:hover { border-color: var(--border2); }
+
+.card-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-bottom: 1rem;
+}
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+
+/* ── CODE ── */
+pre {
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.9;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  overflow-x: auto;
+  direction: ltr;
+  text-align: left;
+  margin: 1rem 0;
+}
+
+.kw { color: #7dd3fc; font-weight: 500; }
+.kw2 { color: #c084fc; font-weight: 500; }
+.cm { color: var(--text3); font-style: italic; }
+.st { color: #86efac; }
+.nm { color: #fbbf24; }
+.fn { color: #67e8f9; }
+.op { color: #f9a8d4; }
+
+/* ── HIGHLIGHT BOXES ── */
+.hbox {
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 1rem 0;
+  border-right: 3px solid;
+}
+.hbox.green { background: rgba(52,211,153,0.08); border-color: var(--green); color: var(--green); }
+.hbox.amber { background: rgba(251,191,36,0.08); border-color: var(--amber); color: var(--amber); }
+.hbox.red   { background: rgba(248,113,113,0.08); border-color: var(--red);   color: var(--red); }
+.hbox.blue  { background: rgba(56,189,248,0.08);  border-color: var(--accent); color: var(--accent); }
+.hbox.purple{ background: rgba(167,139,250,0.08); border-color: var(--purple); color: var(--purple); }
+
+/* ── BADGES ── */
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-family: var(--mono);
+}
+.badge-green  { background: rgba(52,211,153,0.15);  color: var(--green); }
+.badge-red    { background: rgba(248,113,113,0.15);  color: var(--red); }
+.badge-blue   { background: rgba(56,189,248,0.15);   color: var(--accent); }
+.badge-amber  { background: rgba(251,191,36,0.15);   color: var(--amber); }
+.badge-purple { background: rgba(167,139,250,0.15);  color: var(--purple); }
+
+/* ── POINTS ── */
+.point {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text2);
+}
+.point-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-top: 7px;
+  flex-shrink: 0;
+}
+.point-dot.green  { background: var(--green); }
+.point-dot.amber  { background: var(--amber); }
+.point-dot.red    { background: var(--red); }
+.point-dot.purple { background: var(--purple); }
+.point strong { color: var(--text); }
+
+/* ── FLOW ── */
+.flow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 1rem 0;
+}
+.flow-box {
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: var(--mono);
+  border: 1px solid;
+}
+.flow-box.gray   { background: var(--bg3); border-color: var(--border); color: var(--text2); }
+.flow-box.blue   { background: rgba(56,189,248,0.1);  border-color: rgba(56,189,248,0.3);  color: var(--accent); }
+.flow-box.green  { background: rgba(52,211,153,0.1);  border-color: rgba(52,211,153,0.3);  color: var(--green); }
+.flow-box.amber  { background: rgba(251,191,36,0.1);  border-color: rgba(251,191,36,0.3);  color: var(--amber); }
+.flow-box.red    { background: rgba(248,113,113,0.1); border-color: rgba(248,113,113,0.3); color: var(--red); }
+.flow-arrow { color: var(--text3); font-size: 18px; font-weight: 300; }
+
+/* ── METRIC CARDS ── */
+.metric {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.25rem;
+  text-align: center;
+}
+.metric-val {
+  font-size: 2.5rem;
+  font-weight: 900;
+  font-family: var(--mono);
+  color: var(--accent);
+}
+.metric-label { font-size: 12px; color: var(--text3); margin-top: 4px; font-weight: 600; letter-spacing: 1px; }
+
+/* ── COMPARE TABLE ── */
+table.cmp { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.cmp th { text-align: right; padding: 10px 14px; font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--text3); border-bottom: 1px solid var(--border); }
+table.cmp td { padding: 12px 14px; border-bottom: 1px solid var(--border); color: var(--text2); vertical-align: middle; }
+table.cmp td:first-child { font-weight: 600; color: var(--text); }
+table.cmp tr:last-child td { border-bottom: none; }
+
+/* ── DIVIDER ── */
+.divider { width: 100%; height: 1px; background: linear-gradient(90deg, transparent, var(--border2), transparent); margin: 4rem 0; }
+
+/* ── ANIMATIONS ── */
+@keyframes fadeDown {
+  from { opacity: 0; transform: translateY(-20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes bounce {
+  0%, 100% { transform: translateX(-50%) translateY(0); }
+  50%       { transform: translateX(-50%) translateY(8px); }
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(30px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.reveal.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* code inline */
+code {
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  padding: 2px 7px;
+  border-radius: 5px;
+  color: var(--accent);
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 700px) {
+  .grid-2 { grid-template-columns: 1fr; }
+  .grid-3 { grid-template-columns: 1fr 1fr; }
+  .sidenav { display: none; }
+  .hero-stats { gap: 1.5rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- SIDE NAV -->
+<nav class="sidenav" id="sidenav">
+  <div class="sidenav-dot active" onclick="scrollTo('#hero')"><span class="tip">البداية</span></div>
+  <div class="sidenav-dot" onclick="scrollTo('#overview')"><span class="tip">نظرة عامة</span></div>
+  <div class="sidenav-dot" onclick="scrollTo('#contact-class')"><span class="tip">كلاس Contact</span></div>
+  <div class="sidenav-dot" onclick="scrollTo('#display')"><span class="tip">display()</span></div>
+  <div class="sidenav-dot" onclick="scrollTo('#manager')"><span class="tip">ContactManager</span></div>
+  <div class="sidenav-dot" onclick="scrollTo('#add')"><span class="tip">addContact()</span></div>
+  <div class="sidenav-dot" onclick="scrollTo('#cin-vs-getline')"><span class="tip">cin vs getline</span></div>
+  <div class="sidenav-dot" onclick="scrollTo('#operations')"><span class="tip">العمليات</span></div>
+  <div class="sidenav-dot" onclick="scrollTo('#main')"><span class="tip">main()</span></div>
+</nav>
+
+<!-- ═══════════════ HERO ═══════════════ -->
+<section id="hero" class="hero">
+  <div class="grid-bg"></div>
+  <div class="hero-tag">C++ OOP Project</div>
+  <h1>Phone Contacts<br><span>Manager</span></h1>
+  <p class="hero-sub">شرح تفصيلي كامل للكود — من الكلاسات للـ main() مع كل التفاصيل</p>
+  <div class="hero-stats">
+    <div class="stat"><div class="stat-val">2</div><div class="stat-label">Classes</div></div>
+    <div class="stat"><div class="stat-val">100</div><div class="stat-label">Max Contacts</div></div>
+    <div class="stat"><div class="stat-val">5</div><div class="stat-label">Operations</div></div>
+    <div class="stat"><div class="stat-val">OOP</div><div class="stat-label">Paradigm</div></div>
+  </div>
+  <div class="scroll-hint">اسكرول للشرح</div>
+</section>
+
+<!-- ═══════════════ OVERVIEW ═══════════════ -->
+<section id="overview">
+  <div class="section">
+  <div class="section-inner reveal">
+    <div class="section-tag">01 — Overview</div>
+    <h2 class="section-title">نظرة عامة على <span>البرنامج</span></h2>
+    <p class="section-desc">البرنامج بيتكون من كلاسين متكاملين — كل كلاس مسؤول عن جزء معين بمبدأ الـ OOP</p>
+
+    <div class="grid-3">
+      <div class="metric"><div class="metric-val">Contact</div><div class="metric-label">Class 1</div></div>
+      <div class="metric"><div class="metric-val">Manager</div><div class="metric-label">Class 2</div></div>
+      <div class="metric"><div class="metric-val">main()</div><div class="metric-label">Entry Point</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">هيكل البرنامج — Architecture</div>
+      <div class="flow">
+        <div class="flow-box blue">class Contact</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box green">class ContactManager</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box gray">main()</div>
+      </div>
+      <div class="point"><div class="point-dot"></div><div><strong>Contact</strong> — كلاس بيمثّل جهة اتصال واحدة بـ 4 بيانات: اسم، تليفون، إيميل، عنوان</div></div>
+      <div class="point"><div class="point-dot green"></div><div><strong>ContactManager</strong> — كلاس بيتحكم في array من 100 Contact وبيوفر كل العمليات</div></div>
+      <div class="point"><div class="point-dot purple"></div><div><strong>main()</strong> — بتعمل object من ContactManager وبتشغّل الـ menu للمستخدم</div></div>
+    </div>
+
+    <div class="hbox blue">البرنامج بيطبّق مبدأ الـ Encapsulation — كل كلاس بيخبّي الداتا بتاعته ويوفر functions للوصول ليها</div>
+  </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════════ CONTACT CLASS ═══════════════ -->
+<section id="contact-class">
+  <div class="section">
+  <div class="section-inner reveal">
+    <div class="section-tag">02 — Class Design</div>
+    <h2 class="section-title">كلاس <span>Contact</span></h2>
+    <p class="section-desc">بيمثّل جهة اتصال واحدة — فيه data members وconstructor وgetters وsetters</p>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-label">الـ Private Data Members</div>
+<pre dir="ltr"><span class="kw">class</span> <span class="fn">Contact</span> {
+<span class="kw2">private:</span>
+  string <span class="nm">name</span>;    <span class="cm">// الاسم</span>
+  string <span class="nm">phone</span>;   <span class="cm">// التليفون</span>
+  string <span class="nm">email</span>;   <span class="cm">// الإيميل</span>
+  string <span class="nm">address</span>; <span class="cm">// العنوان</span>
+};</pre>
+        <div class="hbox purple">private = مينفعش حد يوصل للداتا من بره الكلاس مباشرة</div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">الـ Default Constructor</div>
+<pre dir="ltr"><span class="fn">Contact</span>() {
+  name    = <span class="st">""</span>;
+  phone   = <span class="st">""</span>;
+  email   = <span class="st">""</span>;
+  address = <span class="st">""</span>;
+}</pre>
+        <div class="point"><div class="point-dot amber"></div><div>بيتشغّل تلقائياً لما بنعمل <code>Contact contacts[100]</code></div></div>
+        <div class="point"><div class="point-dot amber"></div><div>بيحط <code>""</code> في كل field عشان مفيش garbage values</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Getters & Setters — مفتاح الـ Encapsulation</div>
+      <div class="grid-2">
+        <div>
+          <p style="font-size:12px; color:var(--red); font-weight:700; letter-spacing:1px; margin-bottom:8px;">SETTERS — بيعدّل الداتا</p>
+<pre dir="ltr"><span class="kw">void</span> <span class="fn">setName</span>(string n) {
+  name = n;
+}
+<span class="kw">void</span> <span class="fn">setPhone</span>(string p) {
+  phone = p;
+}
+<span class="cm">// ... إلخ</span></pre>
+        </div>
+        <div>
+          <p style="font-size:12px; color:var(--green); font-weight:700; letter-spacing:1px; margin-bottom:8px;">GETTERS — بيرجّع الداتا</p>
+<pre dir="ltr">string <span class="fn">getName</span>() {
+  <span class="kw">return</span> name;
+}
+string <span class="fn">getPhone</span>() {
+  <span class="kw">return</span> phone;
+}
+<span class="cm">// ... إلخ</span></pre>
+        </div>
+      </div>
+      <div class="hbox green">الـ ContactManager بيوصل للداتا بس من خلال setName() وgetName() — مش مباشرة</div>
+    </div>
+  </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════════ DISPLAY ═══════════════ -->
+<section id="display">
+  <div class="section">
+  <div class="section-inner reveal">
+    <div class="section-tag">03 — Member Function</div>
+    <h2 class="section-title">دالة <span>display()</span></h2>
+    <p class="section-desc">بتطبع بيانات جهة الاتصال — فيها شرط مهم للـ optional fields</p>
+
+    <div class="card">
+<pre dir="ltr"><span class="kw">void</span> <span class="fn">display</span>() {
+  cout <span class="op">&lt;&lt;</span> <span class="st">"Name: "</span>  <span class="op">&lt;&lt;</span> name  <span class="op">&lt;&lt;</span> endl;
+  cout <span class="op">&lt;&lt;</span> <span class="st">"Phone: "</span> <span class="op">&lt;&lt;</span> phone <span class="op">&lt;&lt;</span> endl;
+
+  <span class="cm">// الإيميل اختياري — مش هيتطبع لو فاضي</span>
+  <span class="kw">if</span> (email <span class="op">!=</span> <span class="st">""</span>)
+    cout <span class="op">&lt;&lt;</span> <span class="st">"Email: "</span>   <span class="op">&lt;&lt;</span> email   <span class="op">&lt;&lt;</span> endl;
+
+  <span class="cm">// العنوان اختياري — مش هيتطبع لو فاضي</span>
+  <span class="kw">if</span> (address <span class="op">!=</span> <span class="st">""</span>)
+    cout <span class="op">&lt;&lt;</span> <span class="st">"Address: "</span> <span class="op">&lt;&lt;</span> address <span class="op">&lt;&lt;</span> endl;
+
+  cout <span class="op">&lt;&lt;</span> <span class="st">"------------------------------"</span> <span class="op">&lt;&lt;</span> endl;
+}</pre>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-label">Output مع إيميل وعنوان</div>
+<pre dir="ltr">Name: Mohamed Ali
+Phone: 01012345678
+Email: mo@gmail.com
+Address: Cairo
+------------------------------</pre>
+      </div>
+      <div class="card">
+        <div class="card-label">Output بدون إيميل وعنوان</div>
+<pre dir="ltr">Name: Ahmed
+Phone: 01098765432
+<span class="cm">// الإيميل والعنوان مش هيظهروا</span>
+------------------------------</pre>
+      </div>
+    </div>
+
+    <div class="hbox amber">الـ if (email != "") ده هو اللي بيتحكم — لو الـ string فاضية السطر بتاعه مش هيظهر خالص</div>
+  </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════════ CONTACT MANAGER ═══════════════ -->
+<section id="manager">
+  <div class="section">
+  <div class="section-inner reveal">
+    <div class="section-tag">04 — Controller Class</div>
+    <h2 class="section-title">كلاس <span>ContactManager</span></h2>
+    <p class="section-desc">القلب اللي بيتحكم في الـ array ويعمل كل العمليات</p>
+
+    <div class="card">
+<pre dir="ltr"><span class="kw">class</span> <span class="fn">ContactManager</span> {
+<span class="kw2">private:</span>
+  <span class="fn">Contact</span> contacts[<span class="nm">100</span>]; <span class="cm">// array ثابتة — مش dynamic</span>
+  <span class="kw">int</span> <span class="nm">count</span>;            <span class="cm">// عداد للـ contacts الموجودة</span>
+
+<span class="kw2">public:</span>
+  <span class="fn">ContactManager</span>() {
+    count = <span class="nm">0</span>; <span class="cm">// في البداية مفيش contacts</span>
+  }
+};</pre>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-label">contacts[100] — الـ Array</div>
+        <div class="point"><div class="point-dot"></div><div>بتتحجز كلها في الـ <strong>Stack</strong> وقت تشغيل البرنامج</div></div>
+        <div class="point"><div class="point-dot"></div><div>الـ constructor بتاعت Contact بيتشغّل على الـ <strong>100 كلهم</strong> تلقائياً</div></div>
+        <div class="point"><div class="point-dot"></div><div>أبسط من الـ dynamic memory — مش محتاج <code>new</code> و<code>delete</code></div></div>
+        <div class="point"><div class="point-dot red"></div><div>العيب: بتاخد memory حتى لو مفيش contacts</div></div>
+      </div>
+      <div class="card">
+        <div class="card-label">count — العداد الذكي</div>
+        <div class="point"><div class="point-dot green"></div><div>بيبدأ من <strong>0</strong> ويتزاد مع كل contact جديدة</div></div>
+        <div class="point"><div class="point-dot green"></div><div>بيشتغل كـ <strong>index</strong> للـ slot الجديد في الـ array</div></div>
+        <div class="point"><div class="point-dot green"></div><div>بيمنع قراءة الـ slots الفاضية في displayAll()</div></div>
+        <div class="point"><div class="point-dot green"></div><div>لما يوصل 100 — البرنامج يرفض إضافة contacts جديدة</div></div>
+      </div>
+    </div>
+
+    <div class="hbox blue">contacts[count] = بنستخدم العداد كـ index مباشرة — ده أذكى طريقة للـ fixed-size array</div>
+  </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════════ ADD CONTACT ═══════════════ -->
+<section id="add">
+  <div class="section">
+  <div class="section-inner reveal">
+    <div class="section-tag">05 — Core Function</div>
+    <h2 class="section-title">دالة <span>addContact()</span></h2>
+    <p class="section-desc">أهم دالة في البرنامج — وفيها cin.ignore() اللي بتحل مشكلة الـ buffer</p>
+
+    <div class="card">
+<pre dir="ltr"><span class="kw">void</span> <span class="fn">addContact</span>() {
+  <span class="cm">// ① فحص الـ capacity أول حاجة</span>
+  <span class="kw">if</span> (count <span class="op">&gt;=</span> <span class="nm">100</span>) {
+    cout <span class="op">&lt;&lt;</span> <span class="st">"Contact list is full!"</span> <span class="op">&lt;&lt;</span> endl;
+    <span class="kw">return</span>; <span class="cm">// خروج فوري</span>
+  }
+
+  string name, phone, email, address;
+
+  cout <span class="op">&lt;&lt;</span> <span class="st">"Enter name: "</span>;
+  cin.ignore();          <span class="cm">// ② بيمسح الـ '\n' اللي فضل من cin >> choice</span>
+  getline(cin, name);    <span class="cm">// ③ بيقرأ السطر كامل بما فيه الفراغات</span>
+
+  cout <span class="op">&lt;&lt;</span> <span class="st">"Enter phone: "</span>;
+  getline(cin, phone);   <span class="cm">// ④ مش محتاج ignore() تاني</span>
+
+  cout <span class="op">&lt;&lt;</span> <span class="st">"Enter email (optional): "</span>;
+  getline(cin, email);
+
+  cout <span class="op">&lt;&lt;</span> <span class="st">"Enter address (optional): "</span>;
+  getline(cin, address);
+
+  <span class="cm">// ⑤ حفظ الداتا في الـ slot الصح</span>
+  contacts[count].setName(name);
+  contacts[count].setPhone(phone);
+  contacts[count].setEmail(email);
+  contacts[count].setAddress(address);
+  count++; <span class="cm">// ⑥ زيادة العداد</span>
+
+  cout <span class="op">&lt;&lt;</span> <span class="st">"Contact added successfully!"</span> <span class="op">&lt;&lt;</span> endl;
+}</pre>
+    </div>
+
+    <div class="card">
+      <div class="card-label">ليه cin.ignore() موجودة هنا؟</div>
+      <div class="flow">
+        <div class="flow-box amber">cin >> choice</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box red">'\n' اتحجز</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box blue">cin.ignore()</div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-box green">getline() شغّالة ✓</div>
+      </div>
+      <div class="hbox amber">بدون cin.ignore() — الـ getline() هتقرأ الـ Enter الفاضية وترجع string فاضية بدل الاسم</div>
+    </div>
+  </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════════ CIN VS GETLINE ═══════════════ -->
+<section id="cin-vs-getline">
+  <div class="section">
+  <div class="section-inner reveal">
+    <div class="section-tag">06 — Key Concept</div>
+    <h2 class="section-title"><span>cin >></span> مقابل <span>getline()</span></h2>
+    <p class="section-desc">الفرق الجوهري في قراءة الـ input — ولماذا اخترنا getline() لجهات الاتصال</p>
+
+    <div class="card">
+      <div class="card-label">المقارنة التفصيلية</div>
+      <table class="cmp">
+        <tr>
+          <th>الخاصية</th>
+          <th style="text-align:center;">cin >></th>
+          <th style="text-align:center;">getline()</th>
+        </tr>
+        <tr>
+          <td>بيوقف عند</td>
+          <td style="text-align:center;"><span class="badge badge-red">أي فراغة أو Enter</span></td>
+          <td style="text-align:center;"><span class="badge badge-green">Enter بس</span></td>
+        </tr>
+        <tr>
+          <td>أسماء بفراغة</td>
+          <td style="text-align:center;"><span class="badge badge-red">❌ مش شغّالة</span></td>
+          <td style="text-align:center;"><span class="badge badge-green">✓ شغّالة</span></td>
+        </tr>
+        <tr>
+          <td>يتجاهل '\n' القديم</td>
+          <td style="text-align:center;"><span class="badge badge-green">✓ تلقائياً</span></td>
+          <td style="text-align:center;"><span class="badge badge-red">❌ محتاج ignore()</span></td>
+        </tr>
+        <tr>
+          <td>مناسب للـ contacts</td>
+          <td style="text-align:center;"><span class="badge badge-red">❌ لأ</span></td>
+          <td style="text-align:center;"><span class="badge badge-green">✓ أيوه</span></td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="grid-2">
+      <div class="card" style="border-color:rgba(248,113,113,0.3);">
+        <p style="font-size:12px; color:var(--red); font-weight:700; letter-spacing:1px; margin-bottom:8px;">❌ cin >> — المشكلة</p>
+<pre dir="ltr">cin <span class="op">&gt;&gt;</span> name;
+<span class="cm">// Input: Mohamed Ali
+// name   = "Mohamed"
+// "Ali" يفضل في الـ buffer!
+// phone  = "Ali" ← غلط!</span></pre>
+      </div>
+      <div class="card" style="border-color:rgba(52,211,153,0.3);">
+        <p style="font-size:12px; color:var(--green); font-weight:700; letter-spacing:1px; margin-bottom:8px;">✓ getline() — الصح</p>
+<pre dir="ltr">cin.ignore();
+getline(cin, name);
+<span class="cm">// Input: Mohamed Ali
+// name = "Mohamed Ali" ✓
+// phone ينتظر input جديد ✓</span></pre>
+      </div>
+    </div>
+  </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════════ OPERATIONS ═══════════════ -->
+<section id="operations">
+  <div class="section">
+  <div class="section-inner reveal">
+    <div class="section-tag">07 — Operations</div>
+    <h2 class="section-title">باقي <span>العمليات</span></h2>
+    <p class="section-desc">displayAll — searchContact — updateContact — showCount</p>
+
+    <div class="card" style="margin-bottom:1rem;">
+      <div class="card-label">displayAll() — عرض كل الـ contacts</div>
+<pre dir="ltr"><span class="kw">void</span> <span class="fn">displayAll</span>() {
+  <span class="kw">if</span> (count <span class="op">==</span> <span class="nm">0</span>) {
+    cout <span class="op">&lt;&lt;</span> <span class="st">"No contacts found!"</span>; <span class="kw">return</span>;
+  }
+  <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">0</span>; i <span class="op">&lt;</span> count; i++) {  <span class="cm">// بيلف على الموجودين بس</span>
+    cout <span class="op">&lt;&lt;</span> <span class="st">"Contact #"</span> <span class="op">&lt;&lt;</span> i<span class="op">+</span><span class="nm">1</span> <span class="op">&lt;&lt;</span> endl;
+    contacts[i].<span class="fn">display</span>(); <span class="cm">// بيستدعي display() من Contact</span>
+  }
+}</pre>
+      <div class="point"><div class="point-dot blue"></div><div>الـ loop بيلف من 0 لـ <code>count</code> — مش للـ 100 كلهم — عشان ما يطبعش contacts فاضية</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:1rem;">
+      <div class="card-label">searchContact() — البحث بالاسم</div>
+<pre dir="ltr"><span class="kw">void</span> <span class="fn">searchContact</span>() {
+  string searchName;
+  cout <span class="op">&lt;&lt;</span> <span class="st">"Enter name to search: "</span>;
+  cin.ignore();
+  getline(cin, searchName);
+
+  <span class="kw">bool</span> found = <span class="kw">false</span>;
+  <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">0</span>; i <span class="op">&lt;</span> count; i++) {
+    <span class="kw">if</span> (contacts[i].<span class="fn">getName</span>() <span class="op">==</span> searchName) { <span class="cm">// exact match</span>
+      contacts[i].<span class="fn">display</span>();
+      found = <span class="kw">true</span>;
+    }
+  }
+  <span class="kw">if</span> (<span class="op">!</span>found) cout <span class="op">&lt;&lt;</span> <span class="st">"Contact not found!"</span>;
+}</pre>
+      <div class="hbox amber">⚠ الـ search case-sensitive — "Mohamed" و"MOHAMED" مش هيتطابقوا</div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">updateContact() — التعديل</div>
+<pre dir="ltr"><span class="kw">void</span> <span class="fn">updateContact</span>() {
+  <span class="cm">// بيدوّر على الاسم زي search</span>
+  <span class="kw">for</span> (<span class="kw">int</span> i = <span class="nm">0</span>; i <span class="op">&lt;</span> count; i++) {
+    <span class="kw">if</span> (contacts[i].<span class="fn">getName</span>() <span class="op">==</span> searchName) {
+      <span class="cm">// بيطلب الداتا الجديدة</span>
+      contacts[i].<span class="fn">setName</span>(name);
+      contacts[i].<span class="fn">setPhone</span>(phone);
+      <span class="cm">// ...</span>
+      cout <span class="op">&lt;&lt;</span> <span class="st">"Contact updated!"</span>;
+      <span class="kw">return</span>; <span class="cm">// خروج فوري بعد التعديل</span>
+    }
+  }
+}</pre>
+      <div class="point"><div class="point-dot green"></div><div>بعد ما يلاقي الاسم ويعدّله — بيعمل <code>return</code> فوراً ومش بيكمّل الـ loop</div></div>
+    </div>
+  </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ═══════════════ MAIN ═══════════════ -->
+<section id="main">
+  <div class="section">
+  <div class="section-inner reveal">
+    <div class="section-tag">08 — Entry Point</div>
+    <h2 class="section-title">دالة <span>main()</span></h2>
+    <p class="section-desc">القلب اللي بيشغّل البرنامج — do-while loop + switch statement</p>
+
+    <div class="card">
+<pre dir="ltr"><span class="kw">int</span> <span class="fn">main</span>() {
+  <span class="fn">ContactManager</span> manager; <span class="cm">// object واحد يكفي</span>
+  <span class="kw">int</span> choice;
+
+  <span class="kw">do</span> {                          <span class="cm">// بيكرر الـ menu</span>
+    cout <span class="op">&lt;&lt;</span> <span class="st">"1. Add Contact"</span>    <span class="op">&lt;&lt;</span> endl;
+    cout <span class="op">&lt;&lt;</span> <span class="st">"2. Display All"</span>    <span class="op">&lt;&lt;</span> endl;
+    cout <span class="op">&lt;&lt;</span> <span class="st">"3. Search"</span>         <span class="op">&lt;&lt;</span> endl;
+    cout <span class="op">&lt;&lt;</span> <span class="st">"4. Update"</span>         <span class="op">&lt;&lt;</span> endl;
+    cout <span class="op">&lt;&lt;</span> <span class="st">"5. Count"</span>          <span class="op">&lt;&lt;</span> endl;
+    cout <span class="op">&lt;&lt;</span> <span class="st">"0. Exit"</span>           <span class="op">&lt;&lt;</span> endl;
+    cin <span class="op">&gt;&gt;</span> choice;
+
+    <span class="kw">switch</span> (choice) {
+      <span class="kw">case</span> <span class="nm">1</span>: manager.<span class="fn">addContact</span>();    <span class="kw">break</span>;
+      <span class="kw">case</span> <span class="nm">2</span>: manager.<span class="fn">displayAll</span>();    <span class="kw">break</span>;
+      <span class="kw">case</span> <span class="nm">3</span>: manager.<span class="fn">searchContact</span>(); <span class="kw">break</span>;
+      <span class="kw">case</span> <span class="nm">4</span>: manager.<span class="fn">updateContact</span>(); <span class="kw">break</span>;
+      <span class="kw">case</span> <span class="nm">5</span>: manager.<span class="fn">showCount</span>();     <span class="kw">break</span>;
+      <span class="kw">case</span> <span class="nm">0</span>: cout <span class="op">&lt;&lt;</span> <span class="st">"Goodbye!"</span>;      <span class="kw">break</span>;
+      <span class="kw">default</span>: cout <span class="op">&lt;&lt;</span> <span class="st">"Invalid!"</span>;    <span class="kw">break</span>;
+    }
+  } <span class="kw">while</span> (choice <span class="op">!=</span> <span class="nm">0</span>); <span class="cm">// بيكرر لحد ما تختار 0</span>
+
+  <span class="kw">return</span> <span class="nm">0</span>;
+}</pre>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-label">ليه do-while مش while؟</div>
+        <div class="point"><div class="point-dot green"></div><div><strong>do-while</strong> بينفّذ الـ body الأول مرة قبل ما يفحص الشرط</div></div>
+        <div class="point"><div class="point-dot green"></div><div>يعني الـ menu هيظهر دايماً مرة على الأقل</div></div>
+        <div class="point"><div class="point-dot red"></div><div>لو استخدمنا <strong>while</strong> عادي — choice مش متعرّف لأول ما نقرأ input</div></div>
+      </div>
+      <div class="card">
+        <div class="card-label">ليه switch مش if-else؟</div>
+        <div class="point"><div class="point-dot purple"></div><div><strong>switch</strong> أنضف وأسرع لما يكون في خيارات كتير</div></div>
+        <div class="point"><div class="point-dot purple"></div><div>كل case بينتهي بـ <code>break</code> عشان ميكملش للـ case التاني</div></div>
+        <div class="point"><div class="point-dot purple"></div><div><code>default</code> بيتشغّل لو المستخدم كتب رقم مش في القائمة</div></div>
+      </div>
+    </div>
+
+    <div class="hbox blue">مجرد ما تختار 0 — الـ while condition تبقى false والبرنامج يخرج بشكل نظيف دون أي مشاكل</div>
+
+  </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer style="text-align:center; padding:3rem 2rem; border-top:1px solid var(--border); color:var(--text3); font-size:13px;">
+  <div style="font-family:var(--mono); font-size:20px; color:var(--accent); margin-bottom:8px;">Phone Contacts Manager</div>
+  <div>C++ OOP Project — شرح تفصيلي كامل</div>
+</footer>
+
+<script>
+function scrollTo(id) {
+  document.querySelector(id).scrollIntoView({ behavior: 'smooth' });
+}
+
+const dots = document.querySelectorAll('.sidenav-dot');
+const sections = ['#hero','#overview','#contact-class','#display','#manager','#add','#cin-vs-getline','#operations','#main'];
+
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const idx = sections.indexOf('#' + entry.target.id);
+      if (idx >= 0) {
+        dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+      }
+    }
+  });
+}, { threshold: 0.3 });
+
+sections.forEach(s => {
+  const el = document.querySelector(s);
+  if (el) observer.observe(el);
+});
+
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) e.target.classList.add('visible');
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+</script>
+</body>
+</html>
